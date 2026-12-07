@@ -1,3 +1,7 @@
+// Release builds exceed rustc's default query depth when laying out the async
+// codex_app_server::message_processor::MessageProcessor::handle_initialized_client_request future.
+#![recursion_limit = "256"]
+
 //! PLER Desktop — Ultra-lightweight native Rust Desktop GUI embedding the OpenAI Codex
 //! agent harness (`codex-core`, `exec-server`, OS Sandbox, `ToolOrchestrator`, MCP, V8 code-mode)
 //! with 9Router streaming LLM (`https://router-v2.rafaelvito.online/v1`, default model `Astra`).
