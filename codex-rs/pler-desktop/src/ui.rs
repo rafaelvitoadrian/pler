@@ -269,7 +269,7 @@ impl PlerDesktopApp {
         let new_session = ui.add_sized(
             Vec2::new(ui.available_width(), 34.0),
             egui::Button::new(
-                RichText::new("＋  New Session")
+                RichText::new("+  New Session")
                     .size(13.5)
                     .color(p.text_primary),
             )
@@ -294,7 +294,7 @@ impl PlerDesktopApp {
                 if ui
                     .add(
                         egui::Button::new(
-                            RichText::new("↻").size(12.0).color(p.text_tertiary),
+                            RichText::new("Refresh").size(11.0).color(p.text_tertiary),
                         )
                         .fill(Color32::TRANSPARENT)
                         .stroke(Stroke::NONE),
@@ -314,10 +314,10 @@ impl PlerDesktopApp {
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 let cwd_str = self.state.settings.cwd.display().to_string();
-                let short = shorten_path(&cwd_str, 30);
+                let short = shorten_path(&cwd_str, 28);
                 ui.label(
-                    RichText::new(format!("📁 {short}"))
-                        .size(12.5)
+                    RichText::new(short)
+                        .font(FontId::monospace(12.0))
                         .color(p.text_secondary),
                 )
                 .on_hover_text(cwd_str);
@@ -424,13 +424,13 @@ impl PlerDesktopApp {
                 }
 
                 let theme_icon = match self.state.theme {
-                    ThemeMode::Dark => "☀",
-                    ThemeMode::Light => "☾",
+                    ThemeMode::Dark => "Lt",
+                    ThemeMode::Light => "Dk",
                 };
                 if ui
                     .add_sized(
                         Vec2::new(34.0, 32.0),
-                        egui::Button::new(RichText::new(theme_icon).size(14.0).color(p.text_secondary))
+                        egui::Button::new(RichText::new(theme_icon).size(12.0).color(p.text_secondary))
                             .fill(p.bg_layer_1)
                             .stroke(Stroke::new(0.5_f32, p.border_l2))
                             .corner_radius(CornerRadius::same(8)),
@@ -459,7 +459,7 @@ impl PlerDesktopApp {
                         } else {
                             p.warn
                         };
-                        ui.label(RichText::new("●").size(9.0).color(dot));
+                        ui.label(RichText::new("•").size(16.0).strong().color(dot));
                         ui.label(
                             RichText::new(if self.state.harness_ready {
                                 "Harness Ready"
@@ -576,92 +576,103 @@ impl PlerDesktopApp {
 
     fn render_hero_state(&mut self, ui: &mut Ui, p: &PlerPalette) {
         let avail = ui.available_size();
-        let top_pad = (avail.y * 0.22).max(24.0);
+        let top_pad = (avail.y * 0.20).max(24.0);
+        let content_w = COMPOSER_MAX_WIDTH.min((avail.x - 48.0).max(320.0));
+        let side_pad = ((avail.x - content_w) * 0.5).max(16.0);
+
         ui.add_space(top_pad);
 
-        ui.vertical_centered(|ui| {
-            ui.set_max_width(COMPOSER_MAX_WIDTH);
-
-            // Hero Headline (HeroShell.module.css: 26px + mono previewBadge)
-            ui.horizontal(|ui| {
-                let total_w = 290.0;
-                let pad = ((ui.available_width() - total_w) * 0.5).max(0.0);
-                ui.add_space(pad);
-                Frame::new()
-                    .fill(p.accent_primary)
-                    .corner_radius(CornerRadius::same(10))
-                    .inner_margin(Margin::symmetric(10, 5))
-                    .show(ui, |ui| {
+        Frame::new()
+            .inner_margin(Margin {
+                left: side_pad as i8,
+                right: side_pad as i8,
+                top: 0,
+                bottom: 0,
+            })
+            .show(ui, |ui| {
+                ui.set_width(content_w);
+                ui.vertical_centered(|ui| {
+                    // Hero Headline (HeroShell.module.css: 26px + mono previewBadge)
+                    ui.horizontal(|ui| {
+                        let total_w = 240.0;
+                        let pad = ((ui.available_width() - total_w) * 0.5).max(0.0);
+                        ui.add_space(pad);
+                        Frame::new()
+                            .fill(p.accent_primary)
+                            .corner_radius(CornerRadius::same(10))
+                            .inner_margin(Margin::symmetric(10, 5))
+                            .show(ui, |ui| {
+                                ui.label(
+                                    RichText::new("P")
+                                        .size(20.0)
+                                        .strong()
+                                        .color(p.text_on_accent),
+                                );
+                            });
+                        ui.add_space(4.0);
                         ui.label(
-                            RichText::new("P")
-                                .size(20.0)
+                            RichText::new("PLER Agent")
+                                .size(26.0)
                                 .strong()
-                                .color(p.text_on_accent),
+                                .color(p.text_primary),
                         );
-                    });
-                ui.add_space(4.0);
-                ui.label(
-                    RichText::new("PLER Agent")
-                        .size(26.0)
-                        .strong()
-                        .color(p.text_primary),
-                );
-                Frame::new()
-                    .fill(p.accent_soft_bg)
-                    .corner_radius(CornerRadius::same(99))
-                    .stroke(Stroke::new(0.5_f32, p.border_l2))
-                    .inner_margin(Margin::symmetric(8, 2))
-                    .show(ui, |ui| {
-                        ui.label(
-                            RichText::new(self.state.settings.model.as_str())
-                                .font(FontId::monospace(12.0))
-                                .color(p.accent_text),
-                        );
-                    });
-            });
-
-            ui.add_space(6.0);
-            ui.label(
-                RichText::new(format!(
-                    "Native Rust Desktop • OpenAI Codex Harness • 9Router Streaming ({})",
-                    self.state.platform_sandbox
-                ))
-                .size(12.5)
-                .color(p.text_tertiary),
-            );
-
-            ui.add_space(20.0);
-
-            // Centered InputBar Card
-            self.render_input_bar(ui, p);
-
-            ui.add_space(14.0);
-
-            // Quick starter prompt chips
-            let starters = [
-                "Inspect this workspace and explain the architecture",
-                "Run git status and summarize pending changes",
-                "Check build & test health in this repo",
-            ];
-            ui.horizontal_wrapped(|ui| {
-                for prompt in starters {
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                RichText::new(prompt).size(12.0).color(p.text_secondary),
-                            )
-                            .fill(p.bg_card)
+                        Frame::new()
+                            .fill(p.accent_soft_bg)
+                            .corner_radius(CornerRadius::same(99))
                             .stroke(Stroke::new(0.5_f32, p.border_l2))
-                            .corner_radius(CornerRadius::same(99)),
-                        )
-                        .clicked()
-                    {
-                        self.state.composer_text = prompt.to_string();
-                        self.submit_prompt();
+                            .inner_margin(Margin::symmetric(8, 2))
+                            .show(ui, |ui| {
+                                ui.label(
+                                    RichText::new(self.state.settings.model.as_str())
+                                        .font(FontId::monospace(12.0))
+                                        .color(p.accent_text),
+                                );
+                            });
+                    });
+
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(format!(
+                            "Native Rust Desktop • OpenAI Codex Harness • 9Router ({})",
+                            self.state.platform_sandbox
+                        ))
+                        .size(12.5)
+                        .color(p.text_tertiary),
+                    );
+                });
+
+                ui.add_space(18.0);
+
+                // Centered InputBar Card (fits strictly within content_w)
+                self.render_input_bar(ui, p);
+
+                ui.add_space(14.0);
+
+                // Quick starter prompt chips
+                let starters = [
+                    "Inspect this workspace and explain the architecture",
+                    "Run git status and summarize pending changes",
+                    "Check build & test health in this repo",
+                ];
+                ui.horizontal_wrapped(|ui| {
+                    for prompt in starters {
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    RichText::new(prompt).size(12.0).color(p.text_secondary),
+                                )
+                                .fill(p.bg_card)
+                                .stroke(Stroke::new(0.5_f32, p.border_l2))
+                                .corner_radius(CornerRadius::same(99)),
+                            )
+                            .clicked()
+                        {
+                            self.state.composer_text = prompt.to_string();
+                            self.submit_prompt();
+                        }
                     }
-                }
+                });
             });
-        });
     }
 
     fn render_conversation_flow(&mut self, ui: &mut Ui, p: &PlerPalette) {
@@ -934,11 +945,11 @@ impl PlerDesktopApp {
                     let current_model = self.state.settings.model.clone();
                     egui::ComboBox::from_id_salt("pler_model_picker")
                         .selected_text(
-                            RichText::new(format!("⚡ {current_model}"))
+                            RichText::new(current_model)
                                 .size(12.0)
                                 .color(p.text_secondary),
                         )
-                        .width(150.0)
+                        .width(116.0)
                         .show_ui(ui, |ui| {
                             for model in &self.state.available_models {
                                 ui.selectable_value(
@@ -953,11 +964,11 @@ impl PlerDesktopApp {
                     let prev_sandbox = self.state.settings.sandbox;
                     egui::ComboBox::from_id_salt("pler_sandbox_picker")
                         .selected_text(
-                            RichText::new(format!("🛡 {}", self.state.settings.sandbox.label()))
+                            RichText::new(self.state.settings.sandbox.label())
                                 .size(12.0)
                                 .color(p.text_secondary),
                         )
-                        .width(126.0)
+                        .width(118.0)
                         .show_ui(ui, |ui| {
                             ui.selectable_value(
                                 &mut self.state.settings.sandbox,
@@ -987,7 +998,7 @@ impl PlerDesktopApp {
                                 .size(12.0)
                                 .color(p.text_secondary),
                         )
-                        .width(120.0)
+                        .width(112.0)
                         .show_ui(ui, |ui| {
                             ui.selectable_value(
                                 &mut self.state.settings.approval,
@@ -1017,8 +1028,9 @@ impl PlerDesktopApp {
                             if ui
                                 .add(
                                     egui::Button::new(
-                                        RichText::new("■ Stop")
+                                        RichText::new("Stop")
                                             .size(12.5)
+                                            .strong()
                                             .color(p.text_on_accent),
                                     )
                                     .fill(p.error)
@@ -1034,7 +1046,7 @@ impl PlerDesktopApp {
                             let send_btn = ui.add_enabled(
                                 can_send,
                                 egui::Button::new(
-                                    RichText::new("↑ Send")
+                                    RichText::new("Send")
                                         .size(12.5)
                                         .strong()
                                         .color(p.text_on_accent),

@@ -1,15 +1,32 @@
-# Configuration
+# Configuring PLER
 
-For basic configuration instructions, see [this documentation](https://developers.openai.com/codex/config-basic).
+PLER stores its configuration and session state in **`~/.pler/config.toml`** (override with `PLER_HOME`).
 
-For advanced configuration instructions, see [this documentation](https://developers.openai.com/codex/config-advanced).
+## Example `~/.pler/config.toml`
 
-For a full configuration reference, see [this documentation](https://developers.openai.com/codex/config-reference).
+```toml
+model_provider = "9router"
+model = "Astra"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
 
-## Lifecycle hooks
+[model_providers.9router]
+name = "9Router"
+base_url = "https://router-v2.rafaelvito.online/v1"
+wire_api = "responses"
+env_key = "PLER_API_KEY"
+# Optional: store bearer token directly instead of using PLER_API_KEY env var
+# experimental_bearer_token = "sk-your-9router-key"
+supports_websockets = false
+```
 
-Admins can set top-level `allow_managed_hooks_only = true` in
-`requirements.toml` to ignore user, project, and session hook configs while
-still allowing managed hooks from requirements and managed config layers. This
-setting is only supported in `requirements.toml`; putting it in `config.toml`
-does not enable managed-hooks-only mode.
+## Key Settings
+
+| Key | Default | Description |
+| :--- | :--- | :--- |
+| `model_provider` | `"9router"` | Active LLM provider ID (`9router`, `openai`, `ollama`, `lmstudio`, etc.). |
+| `model` | `"Astra"` | Default model slug sent to 9Router (`/v1/responses`). |
+| `sandbox_mode` | `"workspace-write"` | OS sandbox policy: `read-only`, `workspace-write`, or `danger-full-access`. |
+| `approval_policy` | `"on-request"` | Human approval gate: `on-request`, `untrusted`, or `never`. |
+| `PLER_API_KEY` | *(env)* | Bearer token for 9Router (also accepts `NINE_ROUTER_API_KEY`). |
+| `PLER_HOME` | `~/.pler` | Directory for `config.toml`, SQLite thread store, and rollout logs. |

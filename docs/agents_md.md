@@ -1,3 +1,5 @@
-# AGENTS.md
+# AGENTS.md Guide
 
-For information about AGENTS.md, see [this documentation](https://developers.openai.com/codex/guides/agents-md).
+PLER automatically reads `AGENTS.md` files in your workspace to inject project-specific instructions into every agent turn.
+
+For PLER's own repository agent instructions, see the root [AGENTS.md](../AGENTS.md).

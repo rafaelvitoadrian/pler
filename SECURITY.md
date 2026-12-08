@@ -1,17 +1,24 @@
 # Security Policy
 
-Thank you for helping us keep Codex secure!
+## Security Model in PLER
 
-## Reporting Security Issues
+PLER executes agent-requested shell commands and file edits locally using the OpenAI Codex OS-level sandboxing & policy architecture:
 
-The security is essential to OpenAI's mission. We appreciate the work of security researchers acting in good faith to identify and responsibly report potential vulnerabilities, helping us maintain strong privacy and security standards for our users and technology.
+- **OS Sandboxing (`codex-rs/sandboxing/` + `codex-rs/exec-server/`)**:
+  - **Linux**: Landlock + Seccomp + Bubblewrap (`bwrap`) / PID namespace isolation.
+  - **macOS**: Seatbelt (`sandbox-exec` with `.sbpl` profiles).
+  - **Windows**: Restricted Token / AppContainer isolation.
+- **Approval Gate (`ApprovalPanel` + `execpolicy`)**:
+  - Default mode is `approval_policy = "on-request"` and `sandbox_mode = "workspace-write"`.
+  - Any command or patch requiring elevation prompts the user explicitly in the Desktop UI before execution.
+- **API Key & Credential Safety**:
+  - Never hardcode 9Router or provider API keys in source code or commit `~/.pler/config.toml`.
+  - Prefer passing keys via the `PLER_API_KEY` environment variable or storing them locally in `~/.pler/config.toml` with restricted file permissions (`chmod 600 ~/.pler/config.toml`).
 
-Our security program is managed through Bugcrowd, and we ask that any validated vulnerabilities be reported via the [Bugcrowd program](https://bugcrowd.com/engagements/openai).
+## Reporting a Vulnerability
 
-## Vulnerability Disclosure Program
+If you discover a security vulnerability in PLER (such as a sandbox escape, approval bypass, or credential leak):
 
-Our Vulnerability Program Guidelines are defined on our [Bugcrowd program page](https://bugcrowd.com/engagements/openai).
-
-## How to operate CODEX safely
-
-For details on Codex security boundaries, including sandboxing, approvals, and network controls, see [Agent approvals & security](https://developers.openai.com/codex/agent-approvals-security).
+1. **Do not** open a public GitHub issue with exploit details.
+2. Report it privately via [GitHub Security Advisories](https://github.com/rafaelvitoadrian/pler/security/advisories/new).
+3. Include reproduction steps, affected platform/OS, and potential impact. We will investigate and coordinate a fix promptly.

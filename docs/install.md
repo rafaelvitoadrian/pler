@@ -1,65 +1,36 @@
-## Installing & building
+# Installing & Building PLER
 
-### System requirements
+## Prebuilt Binaries (Recommended)
 
-| Requirement                 | Details                                                         |
-| --------------------------- | --------------------------------------------------------------- |
-| Operating systems           | macOS 12+, Ubuntu 20.04+/Debian 10+, or Windows 11 **via WSL2** |
-| Git (optional, recommended) | 2.23+ for built-in PR helpers                                   |
-| RAM                         | 4-GB minimum (8-GB recommended)                                 |
+Download ready-to-run executables from [GitHub Releases](https://github.com/rafaelvitoadrian/pler/releases):
 
-### DotSlash
+- **Windows (`x86_64`)**: `pler-desktop-windows-x86_64.exe` (standalone runnable `.exe`), `pler-cli-windows-x86_64.exe`, or `.zip` bundles.
+- **macOS (`arm64`)**: `pler-desktop-macos-arm64.tar.gz`, `pler-cli-macos-arm64.tar.gz`.
+- **Linux (`x86_64`)**: `pler-desktop-linux-x86_64.tar.gz`, `pler-cli-linux-x86_64.tar.gz`.
 
-The GitHub Release also contains a [DotSlash](https://dotslash-cli.com/) file for the Codex CLI named `codex`. Using a DotSlash file makes it possible to make a lightweight commit to source control to ensure all contributors use the same version of an executable, regardless of what platform they use for development.
+Verify integrity with `SHA256SUMS.txt`.
 
-### Build from source
+## Building from Source
 
-```bash
-# Clone the repository and navigate to the root of the Cargo workspace.
-git clone https://github.com/openai/codex.git
-cd codex/codex-rs
+### Prerequisites
+- Rust `1.99.1` (`rustup` automatically reads `codex-rs/rust-toolchain.toml`)
+- **Linux**: `sudo apt-get install pkg-config libssl-dev`
+- **macOS**: Xcode Command Line Tools
+- **Windows**: Visual Studio Build Tools (MSVC C++)
 
-# Install the Rust toolchain, if necessary.
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-source "$HOME/.cargo/env"
-rustup component add rustfmt
-rustup component add clippy
-# Install helper tools used by the workspace justfile:
-cargo install --locked just
-# DotSlash fetches pinned development tools such as buildifier on first use.
-cargo install --locked dotslash
-# Install nextest for the `just test` helper.
-cargo install --locked cargo-nextest
-
-# Build Codex.
-cargo build
-
-# Launch the TUI with a sample prompt.
-cargo run --bin codex -- "explain this codebase to me"
-
-# After making changes, use the root justfile helpers (they default to codex-rs):
-just fmt
-just fix -p <crate-you-touched>
-
-# Run the relevant tests (project-specific is fastest), for example:
-just test -p codex-tui
-# `just test` runs the test suite via nextest:
-just test
-# Avoid `--all-features` for routine local runs because it increases build
-# time and `target/` disk usage by compiling additional feature combinations.
-```
-
-## Tracing / verbose logging
-
-Codex is written in Rust, so it honors the `RUST_LOG` environment variable to configure its logging behavior.
-
-The TUI records diagnostics in bounded local stores by default. Set `log_dir` explicitly to enable a plaintext TUI log for a run:
+### Build Commands
 
 ```bash
-codex -c log_dir=./.codex-log
-tail -F ./.codex-log/codex-tui.log
+git clone https://github.com/rafaelvitoadrian/pler.git
+cd pler/codex-rs
+
+# Build Desktop GUI (fast stripped release)
+CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_STRIP=symbols \
+  cargo build --release -p pler-desktop --bin pler-desktop
+
+# Build CLI / TUI binary
+CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_STRIP=symbols \
+  cargo build --release -p codex-cli --bin pler
 ```
 
-The non-interactive mode (`codex exec`) defaults to `RUST_LOG=error`, but messages are printed inline, so there is no need to monitor a separate file.
-
-See the Rust documentation on [`RUST_LOG`](https://docs.rs/env_logger/latest/env_logger/#enabling-logging) for more information on the configuration options.
+Outputs will be in `codex-rs/target/release/pler-desktop` (or `.exe`) and `codex-rs/target/release/pler` (or `.exe`).

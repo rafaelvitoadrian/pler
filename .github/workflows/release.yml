@@ -16,6 +16,11 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # Keep release builds fast, stripped, and within GitHub runner RAM/disk limits.
+  CARGO_PROFILE_RELEASE_DEBUG: "0"
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_STRIP: "symbols"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
 
 jobs:
   build:
@@ -38,6 +43,12 @@ jobs:
             archive: zip
             ext: ".exe"
     steps:
+      - name: Free disk space on Linux runner
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/share/swift || true
+          df -h
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -54,7 +65,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: codex-rs -> target
-          prefix-key: release-${{ matrix.target_name }}
+          prefix-key: release-v2-${{ matrix.target_name }}
 
       - name: Build pler-desktop & pler CLI (release)
         working-directory: codex-rs
@@ -62,14 +73,7 @@ jobs:
           cargo build --release -p pler-desktop --bin pler-desktop
           cargo build --release -p codex-cli --bin pler
 
-      - name: Strip binaries (Unix)
-        if: runner.os != 'Windows'
-        working-directory: codex-rs/target/release
-        run: |
-          strip pler-desktop || true
-          strip pler || true
-
-      - name: Package artifacts (tar.gz)
+      - name: Package artifacts (Unix tar.gz)
         if: matrix.archive == 'tar.gz'
         shell: bash
         run: |
@@ -81,25 +85,40 @@ jobs:
           tar -czf "dist/pler-cli-${{ matrix.target_name }}.tar.gz" -C dist pler README.md LICENSE pler.config.example.toml
           ls -lh dist/*.tar.gz
 
-      - name: Package artifacts (zip)
+      - name: Package artifacts (Windows standalone .exe + zip)
         if: matrix.archive == 'zip'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item codex-rs/target/release/pler-desktop.exe dist/
-          Copy-Item codex-rs/target/release/pler.exe dist/
+          Copy-Item codex-rs/target/release/pler-desktop.exe "dist/pler-desktop-${{ matrix.target_name }}.exe"
+          Copy-Item codex-rs/target/release/pler.exe "dist/pler-cli-${{ matrix.target_name }}.exe"
+          Copy-Item codex-rs/target/release/pler-desktop.exe dist/pler-desktop.exe
+          Copy-Item codex-rs/target/release/pler.exe dist/pler.exe
           Copy-Item README.md, LICENSE, pler.config.example.toml dist/
           Compress-Archive -Path dist/pler-desktop.exe, dist/README.md, dist/LICENSE, dist/pler.config.example.toml -DestinationPath "dist/pler-desktop-${{ matrix.target_name }}.zip" -Force
           Compress-Archive -Path dist/pler.exe, dist/README.md, dist/LICENSE, dist/pler.config.example.toml -DestinationPath "dist/pler-cli-${{ matrix.target_name }}.zip" -Force
-          Get-ChildItem dist/*.zip
+          Get-ChildItem dist/
 
-      - name: Upload build artifacts
+      - name: Upload Unix build artifacts
+        if: matrix.archive == 'tar.gz'
         uses: actions/upload-artifact@v4
         with:
           name: pler-${{ matrix.target_name }}
           path: |
-            dist/pler-desktop-${{ matrix.target_name }}.${{ matrix.archive }}
-            dist/pler-cli-${{ matrix.target_name }}.${{ matrix.archive }}
+            dist/pler-desktop-${{ matrix.target_name }}.tar.gz
+            dist/pler-cli-${{ matrix.target_name }}.tar.gz
+          if-no-files-found: error
+
+      - name: Upload Windows build artifacts (.exe + .zip)
+        if: matrix.archive == 'zip'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pler-${{ matrix.target_name }}
+          path: |
+            dist/pler-desktop-${{ matrix.target_name }}.exe
+            dist/pler-cli-${{ matrix.target_name }}.exe
+            dist/pler-desktop-${{ matrix.target_name }}.zip
+            dist/pler-cli-${{ matrix.target_name }}.zip
           if-no-files-found: error
 
   publish-release:
@@ -142,20 +161,25 @@ jobs:
           body: |
             ## PLER ${{ steps.tag.outputs.name }} — Native Rust Desktop Agent Harness
 
-            Lightweight **100% Native Rust Desktop GUI** (zero WebView / zero Electron) powered by the OpenAI Codex Rust Agent Harness (`codex-core`, `exec-server`, OS Sandbox, `ToolOrchestrator`) and **9Router** streaming LLM (`Astra`).
+            Ultra-lightweight **100% Native Rust Desktop GUI** (zero WebView / zero Electron) powered by the OpenAI Codex Rust Agent Harness (`codex-core`, `exec-server`, OS Sandbox, `ToolOrchestrator`) and **9Router** streaming LLM (`Astra`).
 
-            ### Downloads
-            | Platform | Desktop GUI | CLI / TUI |
+            ### Direct Executable & Archive Downloads
+
+            | Platform | Desktop GUI (Direct / Archive) | CLI / TUI |
             | :--- | :--- | :--- |
-            | **Linux (x86_64)** | `pler-desktop-linux-x86_64.tar.gz` | `pler-cli-linux-x86_64.tar.gz` |
-            | **macOS (Apple Silicon)** | `pler-desktop-macos-arm64.tar.gz` | `pler-cli-macos-arm64.tar.gz` |
-            | **Windows (x86_64)** | `pler-desktop-windows-x86_64.zip` | `pler-cli-windows-x86_64.zip` |
+            | **Windows (`x86_64`)** | **`pler-desktop-windows-x86_64.exe`** *(direct runnable `.exe`)* / `pler-desktop-windows-x86_64.zip` | **`pler-cli-windows-x86_64.exe`** / `pler-cli-windows-x86_64.zip` |
+            | **macOS (`arm64`)** | `pler-desktop-macos-arm64.tar.gz` | `pler-cli-macos-arm64.tar.gz` |
+            | **Linux (`x86_64`)** | `pler-desktop-linux-x86_64.tar.gz` | `pler-cli-linux-x86_64.tar.gz` |
 
-            ### Quickstart
-            ```bash
-            export PLER_API_KEY="your-9router-api-key"
-            ./pler-desktop --cwd /path/to/your/workspace
-            ```
-            Verify integrity with `SHA256SUMS.txt`.
+            ### Quickstart (Windows `.exe`)
+            1. Download **`pler-desktop-windows-x86_64.exe`**.
+            2. Double-click to launch (or run from PowerShell):
+               ```powershell
+               $env:PLER_API_KEY="sk-your-9router-key"
+               .\pler-desktop-windows-x86_64.exe --cwd C:\path\to\your\project
+               ```
+            3. Or click **⚙ 9Router Settings** inside the app to configure your API key and model (`Astra`).
+
+            Verify download integrity using `SHA256SUMS.txt`.
           files: |
             release-artifacts/*
